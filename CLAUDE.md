@@ -8,6 +8,16 @@ Read `docs/HANDOVER.md` first: it holds the agreed design, decisions, data
 formats and the build plan. Keep it up to date when decisions change
 (add to the decision log; don't rewrite old entries).
 
+`docs/KNOWLEDGE_BASE.md` holds Samuel's rulings on how Preflight must behave
+(IDs K-, A-, F-), plus answers that disagree (C-), open questions (Q-) and parked
+questions (P-). It is newer than HANDOVER.md: where they differ, the knowledge
+base wins (e.g. K-37 replaces decision 3, K-38/K-50 replace decision 6).
+- Check a ruling before building the behaviour it covers.
+- If a new instruction contradicts a ruling, ask Samuel to clarify and add it
+  under "To clarify" instead of picking one.
+- Add new rulings as new rows; mark replaced ones Superseded. Don't rewrite old rows.
+- Don't build anything listed as Proposed, Open or Parked without Samuel's answer.
+
 ## Build and test
 
 - .NET 10 SDK builds every target. Pick the Revit version with `-p:RevitVersion=2024|2025|2026|2027`
