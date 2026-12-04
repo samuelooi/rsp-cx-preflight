@@ -35,7 +35,8 @@ namespace CxPreflight.Addin
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
-            TaskDialog.Show("RSP CX Preflight", "Project Setup arrives in P3: the project folder, model files and BIM Lead roles.");
+            data.Application.GetDockablePane(App.PaneId).Show();
+            App.Panel?.ViewModel.ProjectSetupCommand.Execute(null);
             return Result.Succeeded;
         }
     }
@@ -45,7 +46,8 @@ namespace CxPreflight.Addin
     {
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
-            TaskDialog.Show("RSP CX Preflight", "The project log arrives in P3.");
+            string? msg = App.Panel?.ViewModel.OpenLogFolder();
+            if (msg != null) TaskDialog.Show("RSP CX Preflight", msg);
             return Result.Succeeded;
         }
     }

@@ -42,6 +42,16 @@ namespace CxPreflight.Core.Checks
             return (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" };
         }
 
+        /// <summary>The storey number read from a level name ("3rd Storey_BLK6", "L03", "LEVEL 3" → 3), or null.</summary>
+        public static int? NumberOf(string name)
+        {
+            string? s = Suggest(name);
+            if (s == null) return null;
+            int i = 0;
+            while (i < s.Length && char.IsDigit(s[i])) i++;
+            return int.Parse(s.Substring(0, i), CultureInfo.InvariantCulture);
+        }
+
         /// <summary>The standard name for a level name, or null when its storey number can't be read.</summary>
         public static string? Suggest(string name)
         {

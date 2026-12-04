@@ -354,7 +354,7 @@ namespace CxPreflight.UI
     /// the checks, Inspect, the CX parameter audit and the A-04 pick-and-fill. Every number comes
     /// from a check run in Core; every model change goes through the host.
     /// </summary>
-    public sealed class PanelViewModel : ObservableObject
+    public sealed partial class PanelViewModel : ObservableObject
     {
         public const int SetupTab = 0, ParametersTab = 1, FillTab = 2, WarningsTab = 3, IssuesTab = 4, GuideTab = 5, FeedbackTab = 6;
 
@@ -388,6 +388,7 @@ namespace CxPreflight.UI
             DiscardTypesCommand = new RelayCommand(() => _ = LoadTypesAsync());
             FillSelectedCommand = new ItemCommand<System.Collections.IList>(FillSelectedAsync);
             DisciplineOptions = Disciplines.All.Select(d => new DisciplineVm(d, false)).ToList();
+            InitProject();
             _autoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
             _autoTimer.Tick += async (s, e) => { _autoTimer.Stop(); await RunChecksAsync(auto: true); };
             _inspectTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
@@ -575,9 +576,11 @@ namespace CxPreflight.UI
             }
             try
             {
+                int before = _percent;
                 FixResult? r = await _host.ApplyFixAsync(req);
                 if (r == null) { StatusText = "Open a model first."; return; }
                 if (r.Changed) await RunChecksAsync();
+                if (r.Changed || item.Fix != FixKind.ShowElements) _log.Fix(_lastTitle, item.Fix.ToString(), item.Ids.Count, before, _percent, r.Message, DateTime.Now);
                 // The run rebuilt the items; show the result on the new one (same id) and on the card.
                 StageItemVm target = Find(item.Id) ?? vm;
                 target.Result = r.Message;
@@ -620,6 +623,7 @@ namespace CxPreflight.UI
 
         private void OnSelectionChanged(object? sender, EventArgs e)
         {
+            _log.Activity(_lastTitle, DateTime.Now);   // in memory only (decision 13)
             // Cheap: Inspect reads the model only when its tab is open, after the selection settles.
             if (SelectedTab != FillTab) return;
             _inspectTimer.Stop();
@@ -659,6 +663,7 @@ namespace CxPreflight.UI
             if (!v.CanEdit) return;
             string? err = await _host.SetValueAsync(_inspectId, v.Name, v.Value, v.Source.OnType);
             if (err != null) { v.Message = err; return; }
+            _log.PanelWrites(_lastTitle, InspectClass.Length > 0 ? InspectClass : "Other", 1, DateTime.Now);
             await InspectAsync();
             IsStale = true;
             StaleText = "Values were edited in Inspect. Re-check to update the stages and the fill bar.";
@@ -832,6 +837,7 @@ namespace CxPreflight.UI
                 FixResult? r = await _host.SetTypeValuesAsync(edits);
                 if (r == null) return;
                 string msg = r.Message;
+                if (r.Changed) _log.PanelWrites(_lastTitle, SelectedGroup ?? "Types", edits.Count, DateTime.Now);
                 await LoadTypesAsync();
                 TypesText = msg;
                 if (r.Changed)
@@ -979,6 +985,7 @@ namespace CxPreflight.UI
                     return;
                 }
                 Show(s);
+                AfterRun(s, auto);
                 _lastRunMs = s.DurationMs;
                 _changedSinceRun = 0;
                 _levelsChangedSinceRun = false;
@@ -1029,11 +1036,11 @@ namespace CxPreflight.UI
                     : new[]
                     {
                         new SegmentVm("Filled", f.Filled, Colours.Pass, $"Filled · {f.Filled:N0} ({f.Share(f.Filled):P0})"),
-                        new SegmentVm("Accepted blank", f.Accepted, Colours.Accepted, $"Accepted blank · {f.Accepted:N0} (condition rules arrive with the project file)"),
+                        new SegmentVm("Accepted blank", f.Accepted, Colours.Accepted, AcceptedTip(f, s.Project)),
                         new SegmentVm("Missing", f.Missing, Colours.Track, $"Missing · {f.Missing:N0} ({f.Share(f.Missing):P0})"),
                     }.Where(x => x.Weight > 0).ToList();
-                FillText = f.Describe();
-                Checks = r.Results.Select(c => new CheckVm(c)).ToList();
+                FillText = f.Describe() + (f.Optional.Count > 0 ? $" · {f.Optional.Count} optional on this project, not counted" : "");
+                Checks =r.Results.Select(c => new CheckVm(c)).ToList();
                 _paramItem = st.Stages.SelectMany(x => x.Items).FirstOrDefault(i => i.Fix == FixKind.RepairParameters)
                              ?? st.Warnings.FirstOrDefault(i => i.Fix == FixKind.RepairParameters);
 
@@ -1094,6 +1101,7 @@ namespace CxPreflight.UI
         /// </summary>
         private void OnModelChanged(object? sender, ModelChangedEventArgs e)
         {
+            if (e.ByCategory.Count > 0) _log.RevitEdits(e.DocumentTitle.Length > 0 ? e.DocumentTitle : _lastTitle, e.ByCategory, DateTime.Now);
             _changedSinceRun += e.ChangedElements;
             _levelsChangedSinceRun |= e.LevelsChanged;
             if (IsRunning) return;

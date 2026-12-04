@@ -26,7 +26,7 @@ namespace CxPreflight.Core.Checks
         /// what blocks, by the knowledge base's rulings.
         /// </summary>
         public static PreflightReport Run(ModelFacts m, Requirements req, ParameterAuditResult? audit,
-            IDictionary<string, object?>? exportStandard, VersionRules? versions = null)
+            IDictionary<string, object?>? exportStandard, VersionRules? versions = null, Project.ProjectPolicy? policy = null)
         {
             CxMapping cfg = req.Mapping;
             var (comp, vals, ag) = PreflightChecks.Scan(m, req);
@@ -42,7 +42,7 @@ namespace CxPreflight.Core.Checks
             {
                 Results = results,
                 Audit = audit,
-                Stages = StageBuilder.Build(m, req, audit, results.ToDictionary(r => r.Id, StringComparer.Ordinal), exportStandard, versions),
+                Stages = StageBuilder.Build(m, req, audit, results.ToDictionary(r => r.Id, StringComparer.Ordinal), exportStandard, versions, policy ?? Project.ProjectPolicy.None),
             };
         }
     }

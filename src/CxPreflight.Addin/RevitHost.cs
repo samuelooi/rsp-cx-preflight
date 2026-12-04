@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -57,6 +58,7 @@ namespace CxPreflight.Addin
                 return ModelReader.ReadForFile(doc, editions, false);
             });
             if (s != null && rulesError != null) s.RulesError = rulesError;
+            if (s != null) s.MandatoryParameters = await Task.Run(() => Core.Project.MandatoryParameters.Load(BundledRulesDir), cancellationToken);
             return s;
         }
 
@@ -96,6 +98,10 @@ namespace CxPreflight.Addin
         public Task<FixResult?> SetTypeValuesAsync(IReadOnlyList<TypeEdit> edits, CancellationToken cancellationToken = default) =>
             _queue.Run<FixResult?>(app => app.ActiveUIDocument?.Document is Document d && !d.IsFamilyDocument ? Inspector.SetTypes(d, edits) : null);
 
+        public Task<IReadOnlyList<Core.Project.FileEvidence>?> ScanProjectFilesAsync(CancellationToken cancellationToken = default) =>
+            _queue.Run<IReadOnlyList<Core.Project.FileEvidence>?>(app =>
+                app.ActiveUIDocument?.Document is Document d && !d.IsFamilyDocument ? ProjectContext.Scan(d) : null);
+
         public event EventHandler? SelectionChanged;
 
         /// <summary>Revit's SelectionChanged: only raises the event; Inspect reads the model later, through the queue.</summary>
@@ -118,8 +124,16 @@ namespace CxPreflight.Addin
             var levelFilter = new ElementClassFilter(typeof(Level));
             bool levels = e.GetAddedElementIds(levelFilter).Count > 0 || e.GetModifiedElementIds(levelFilter).Count > 0;
 
+            // For the project log (K-68): edited elements by category, from memory only, capped.
+            var byCategory = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (ElementId id in e.GetAddedElementIds().Concat(e.GetModifiedElementIds()).Take(200))
+            {
+                string cat = doc.GetElement(id)?.Category?.Name ?? "";
+                if (cat.Length > 0) byCategory[cat] = byCategory.TryGetValue(cat, out int n) ? n + 1 : 1;
+            }
+
             // DocumentChanged runs on Revit's main thread, which is also the pane's UI thread.
-            ModelChanged?.Invoke(this, new ModelChangedEventArgs(changed, levels));
+            ModelChanged?.Invoke(this, new ModelChangedEventArgs(changed, levels, byCategory, doc.Title));
         }
     }
 }

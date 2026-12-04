@@ -36,6 +36,7 @@ namespace CxPreflight.Addin
                 case FixKind.OpenIfcExport:
                     return Post(app, PostableCommand.ExportIFC, r.Data.TryGetValue("message", out string? m) ? m : "Load the RSP setup, save it, and close without exporting.");
                 case FixKind.ShowElements: return Show(app, doc, r.Ids);
+                case FixKind.SyncOptional: return OptionalStore.Write(doc, r.Data.TryGetValue("optional", out string? k) ? k : "");
                 case FixKind.OpenLink:
                     if (string.IsNullOrEmpty(r.Url)) return FixResult.Info("No link.");
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(r.Url!) { UseShellExecute = true });

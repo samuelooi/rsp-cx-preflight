@@ -47,6 +47,10 @@ namespace CxPreflight.Core.Checks
         public string? HiddenDetail { get; set; }
         /// <summary>Values of the parameters it must carry, keyed by the exact required name.</summary>
         public Dictionary<string, ParamValue> Values { get; } = new Dictionary<string, ParamValue>(StringComparer.Ordinal);
+        /// <summary>K-49: the values blank rules depend on (CX or Revit parameters not in <see cref="Values"/>), as text.</summary>
+        public Dictionary<string, string> Extra { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>The IFC GlobalId the element exports with (stored IfcGUID, else derived from the element), for the model identity.</summary>
+        public string ExportGuid { get; set; } = "";
     }
 
     public sealed class LevelFact
@@ -57,6 +61,8 @@ namespace CxPreflight.Core.Checks
         public double Elevation { get; set; }
         public double ProjectElevationMm { get; set; }
         public bool IsBuildingStory { get; set; }
+        /// <summary>The IfcBuildingStorey GlobalId (stored IfcGUID, else derived), for the model identity.</summary>
+        public string Guid { get; set; } = "";
     }
 
     public sealed class SpatialFact
@@ -126,5 +132,12 @@ namespace CxPreflight.Core.Checks
 
         /// <summary>CX instance parameters bound without "vary by group instance" (K-22): their names.</summary>
         public List<string> NotVaryingByGroup { get; } = new List<string>();
+
+        /// <summary>IfcProject, IfcSite and IfcBuilding GlobalIds stored on Project Information by the last export ("" when none).</summary>
+        public string ProjectGuid { get; set; } = "";
+        public string SiteGuid { get; set; } = "";
+        public string BuildingGuid { get; set; } = "";
+        /// <summary>The full path of the model (or its central model), for the project record.</summary>
+        public string PathName { get; set; } = "";
     }
 }

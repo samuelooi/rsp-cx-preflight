@@ -191,8 +191,8 @@ Resolved on 2 Dec: C-1 → K-01 · C-2 → K-37 · C-3 → K-38 · C-4 → K-20 
 | Q-10 | How does the export leave N.A. blank (K-43)? | **Without a rollback:** after Revit writes the IFC, Preflight empties any property whose value is exactly N.A. in the IFC file (the property stays, with no value). The model is never changed. Values marked as hidden data (Q-7) are already blank and need nothing. Documented with the export steps (K-37). |
 | ~~Q-11~~ | Answered 4 Dec by K-48 (whole parameter only); narrowing parked as P-6. | — |
 | ~~Q-12~~ | Answered 4 Dec by K-49 (condition rules) and K-50 (rule-accepted blanks count as complete, shown as their own segment). | — |
-
 | Q-13 | When a large model is exported in two parts using the section box (A-08), how are the parts named and recorded? (K-33 says the IFC takes the Revit file name.) | `<Revit file name>_part1.ifc`, `_part2.ifc`, both recorded in one export record, with a check that every CX element is in exactly one part. |
+| Q-14 | K-47 and K-49 say *mandatory* parameters can't be made optional or get a blank rule. Which parameters are mandatory? | Keep the list in `data/rules/mandatory_parameters.json` (shipped with the add-in, so no project can edit it). Start with the identity and storey values every agency needs (e.g. the IfcSpace name and area values, IsExternal, FireRating on fire-rated elements). P3 ships the file **empty**, so for now the BIM Lead can make any parameter optional (with a reason). |
 
 ## Parked (no answer yet; kept aside)
 

@@ -43,6 +43,12 @@ namespace CxPreflight.Addin
 
         public Result OnShutdown(UIControlledApplication app)
         {
+            try { Panel?.ViewModel.FlushLog(final: true); } catch (Exception) { }   // the log must never stop Revit closing
+            return Shutdown(app);
+        }
+
+        private Result Shutdown(UIControlledApplication app)
+        {
             if (_host != null)
             {
                 app.ControlledApplication.DocumentChanged -= _host.OnDocumentChanged;

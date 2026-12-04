@@ -33,6 +33,8 @@ namespace CxPreflight.Core.Checks
         OpenLink,
         /// <summary>Guided: the Parameters tab's pick-and-fill (A-04) and Inspect.</summary>
         OpenFill,
+        /// <summary>K-47: write the project's optional list into the model.</summary>
+        SyncOptional,
         /// <summary>Guided: select and zoom to the elements.</summary>
         ShowElements,
     }
@@ -117,6 +119,10 @@ namespace CxPreflight.Core.Checks
         public List<(string Name, int Count)> MostMissed { get; } = new List<(string, int)>();
         /// <summary>Elements with at least one missing value.</summary>
         public List<long> GapIds { get; } = new List<long>();
+        /// <summary>K-49: blank rule id → blanks it accepted (each rule shows its count).</summary>
+        public Dictionary<string, int> ByRule { get; } = new Dictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>K-46, K-50: optional parameters left out of the total, shown as a note beside the bar.</summary>
+        public List<string> Optional { get; } = new List<string>();
 
         public double Share(int part) => Total > 0 ? (double)part / Total : 0;
 
@@ -177,7 +183,8 @@ namespace CxPreflight.Core.Checks
         public const string FillStage = "filling";
 
         public static StageReport Build(ModelFacts m, Requirements req, ParameterAuditResult? audit,
-            IReadOnlyDictionary<string, CheckResult> results, IDictionary<string, object?>? standard, VersionRules? versions)
+            IReadOnlyDictionary<string, CheckResult> results, IDictionary<string, object?>? standard, VersionRules? versions,
+            Project.ProjectPolicy? policy = null)
         {
             var warnings = new List<StageItem>();
             CheckResult levels = results["levels"], export = results["export"], mapping = results["mapping"];
@@ -206,7 +213,8 @@ namespace CxPreflight.Core.Checks
                 : $"{wrong.Count:N0} elements · {classItem.Breakdown.Sum(g => g.Rows.Count):N0} types · {classItem.Breakdown.Count:N0} categories";
             var classification = new List<StageItem> { classItem };
 
-            FillBar fill = Fill(m, req);
+            policy ??= Project.ProjectPolicy.None;
+            FillBar fill = Fill(m, req, policy);
             var filling = new List<StageItem>
             {
                 new StageItem
@@ -216,7 +224,9 @@ namespace CxPreflight.Core.Checks
                     Detail = fill.Total == 0 ? "None needed" : fill.Done ? "All filled" : $"{fill.Missing:N0} missing on {fill.GapIds.Count:N0} elements",
                     More = fill.Describe() + (fill.MostMissed.Count > 0
                         ? ". Most missed: " + string.Join(", ", fill.MostMissed.Take(5).Select(x => $"{x.Name} ({x.Count:N0})")) + "."
-                        : "."),
+                        : ".")
+                        + (fill.Optional.Count > 0 ? "\nOptional in this project: " + string.Join(", ", fill.Optional) + "." : "")
+                        + string.Concat(policy.BlankRules.Where(r => fill.ByRule.ContainsKey(r.Id)).Select(r => $"\n{r.Describe()}: {fill.ByRule[r.Id]:N0} accepted")),
                     Fix = fill.Done ? FixKind.None : FixKind.OpenFill, FixLabel = "Fill", Ids = fill.GapIds,
                 },
             };
@@ -239,6 +249,14 @@ namespace CxPreflight.Core.Checks
             Guids(guid, warnings);
             Rooms(rooms, warnings);
             InPlace(mapping, exported, warnings);
+            if (policy.OptionalOutOfSync)
+                warnings.Add(new StageItem
+                {
+                    Id = "optional_sync", Name = "Optional parameters differ from the project", Ruling = "K-47", Status = CheckStatus.Warn,
+                    Detail = policy.Optional.Count == 0 ? "The project has none; the model has a list" : $"The project has {policy.Optional.Count} optional",
+                    More = "The project file holds the master list. Update copies it into this model (one Undo).",
+                    Fix = FixKind.SyncOptional, FixLabel = "Update", Data = { ["optional"] = policy.ProjectOptionalKey },
+                });
 
             // K-63 (interpretation of decision 6): Setup 10, Classification 10, Data 50, Spaces 20, Values valid 10.
             int exportedCount = exported.Count;
@@ -307,11 +325,16 @@ namespace CxPreflight.Core.Checks
         public static IEnumerable<ElementRecord> Exported(ModelFacts m) =>
             m.Elements.Where(e => !e.Info.Excluded && e.Info.Entity.Length > 0 && e.VisibleInExportView != false);
 
-        /// <summary>K-50, from the facts: per-element "not required" marks don't count (K-54).</summary>
-        public static FillBar Fill(ModelFacts m, Requirements req)
+        /// <summary>
+        /// K-50, from the facts: total leaves out the optional parameters (K-46); a blank a rule
+        /// accepts (K-49) counts as complete. Per-element "not required" marks don't count (K-54).
+        /// </summary>
+        public static FillBar Fill(ModelFacts m, Requirements req, Project.ProjectPolicy? policy = null)
         {
+            policy ??= Project.ProjectPolicy.None;
             var bar = new FillBar();
             var missed = new Dictionary<string, int>(StringComparer.Ordinal);
+            var optionalSeen = new HashSet<string>(StringComparer.Ordinal);
             foreach (ElementRecord e in Exported(m))
             {
                 IfcInfo info = e.Info;
@@ -322,8 +345,14 @@ namespace CxPreflight.Core.Checks
                 bool gap = false;
                 foreach (CxParam p in reqs)
                 {
+                    if (policy.Optional.Contains(p.PropertyName)) { optionalSeen.Add(p.PropertyName); continue; }
                     bar.Total++;
                     if (e.Values.TryGetValue(p.PropertyName, out ParamValue? v) && v.State == "filled") bar.Filled++;
+                    else if (policy.BlankRules.Count > 0 && Project.BlankRules.Accepting(policy.BlankRules, e, p.PropertyName) is Project.BlankRule rule)
+                    {
+                        bar.Accepted++;
+                        bar.ByRule[rule.Id] = bar.ByRule.TryGetValue(rule.Id, out int k) ? k + 1 : 1;
+                    }
                     else
                     {
                         gap = true;
@@ -333,6 +362,7 @@ namespace CxPreflight.Core.Checks
                 if (gap) bar.GapIds.Add(e.Id);
             }
             bar.MostMissed.AddRange(missed.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => (kv.Key, kv.Value)));
+            bar.Optional.AddRange(optionalSeen.OrderBy(n => n, StringComparer.Ordinal));
             return bar;
         }
 

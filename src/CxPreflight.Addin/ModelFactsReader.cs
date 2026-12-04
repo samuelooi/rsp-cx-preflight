@@ -41,7 +41,9 @@ namespace CxPreflight.Addin
         }
 
         /// <param name="disciplines">The file's disciplines (null: as the pyRevit project log says, for parity runs).</param>
-        public static (ModelFacts Facts, ParameterInputs Audit, Requirements Req) Read(Document doc, Ruleset rules, IReadOnlyList<string>? disciplines = null)
+        /// <param name="extraNames">K-49: values the project's blank rules depend on, read as text into <see cref="ElementRecord.Extra"/>.</param>
+        public static (ModelFacts Facts, ParameterInputs Audit, Requirements Req) Read(Document doc, Ruleset rules, IReadOnlyList<string>? disciplines = null,
+            IReadOnlyCollection<string>? extraNames = null)
         {
             var x = new ParameterInputs();
             ReadBindings(doc, x.Bindings);
@@ -59,7 +61,7 @@ namespace CxPreflight.Addin
             foreach (Element e in auditElements) x.Index.Add(resolver.Info(e));
 
             // The checks' index: every model element the exporter could write (as the pyRevit gate).
-            var m = new ModelFacts { Title = doc.Title };
+            var m = new ModelFacts { Title = doc.Title, PathName = CentralOrPath(doc) };
             foreach (var kv in x.Setup.NotRequired) m.NotRequired[kv.Key] = kv.Value;
             ExportView? view = ExportView.Pick(doc);
             m.ExportViewName = view?.View.Name;
@@ -80,6 +82,7 @@ namespace CxPreflight.Addin
                     IsInPlace = e is FamilyInstance fi && SafeInPlace(fi),
                     IfcGuid = info.Excluded ? "" : Str(e, BuiltInParameter.IFC_GUID),
                 };
+                if (!info.Excluded) r.ExportGuid = r.IfcGuid.Length > 0 ? r.IfcGuid : ExportGuidOf(doc, e.Id);
                 if (view != null && !info.Excluded && !(info.Category == "OST_Rooms" || info.Category == "OST_Areas" || info.Category == "OST_MEPSpaces"))
                 {
                     r.VisibleInExportView = view.Visible.Contains(r.Id);
@@ -94,11 +97,20 @@ namespace CxPreflight.Addin
                     Element? type = resolver.TypeOf(e);
                     foreach (CxParam p in req.Required(info.Entity, info.Subtype))
                         if (!r.Values.ContainsKey(p.PropertyName)) r.Values[p.PropertyName] = Value(e, type, p.PropertyName);
+                    // K-49: what the blank rules decide on.
+                    if (extraNames != null)
+                        foreach (string n in extraNames)
+                        {
+                            if (r.Values.ContainsKey(n)) continue;
+                            ParamValue v = Value(e, type, n);
+                            if (v.State == "filled" && v.Text != null) r.Extra[n] = v.Text;
+                        }
                 }
                 m.Elements.Add(r);
             }
 
             ReadLevels(doc, m);
+            ReadProjectGuids(doc, m);
             ReadSpatial(doc, m);
             ReadTypeGuids(doc, m);
             ReadCoordinates(doc, m);
@@ -446,7 +458,42 @@ namespace CxPreflight.Addin
                     Elevation = l.Elevation,
                     ProjectElevationMm = UnitUtils.ConvertFromInternalUnits(l.ProjectElevation, UnitTypeId.Millimeters),
                     IsBuildingStory = l.get_Parameter(BuiltInParameter.LEVEL_IS_BUILDING_STORY)?.AsInteger() == 1,
+                    Guid = Str(l, BuiltInParameter.IFC_GUID) is string g && g.Length > 0 ? g : ExportGuidOf(doc, l.Id),
                 });
+        }
+
+        // ── Model identity (CX Radar's model-id.js) ────────────────────────────
+
+        /// <summary>The GlobalId the exporter gives an element with no stored IfcGUID: its export id, compressed.</summary>
+        internal static string ExportGuidOf(Document doc, ElementId id)
+        {
+            try { return CxPreflight.Core.IfcGuid.Compress(ExportUtils.GetExportId(doc, id)); }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>IfcProject, IfcSite and IfcBuilding GlobalIds the last export stored on Project Information.</summary>
+        private static void ReadProjectGuids(Document doc, ModelFacts m)
+        {
+            ProjectInfo? pi = doc.ProjectInformation;
+            if (pi == null) return;
+            m.ProjectGuid = Str(pi, BuiltInParameter.IFC_PROJECT_GUID);
+            m.SiteGuid = Str(pi, BuiltInParameter.IFC_SITE_GUID);
+            m.BuildingGuid = Str(pi, BuiltInParameter.IFC_BUILDING_GUID);
+        }
+
+        /// <summary>The central model's path for a local copy, else the model's own path ("" when never saved).</summary>
+        internal static string CentralOrPath(Document doc)
+        {
+            try
+            {
+                if (doc.IsWorkshared)
+                {
+                    ModelPath? central = doc.GetWorksharingCentralModelPath();
+                    if (central != null) return ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+                }
+            }
+            catch (Exception) { }
+            return doc.PathName ?? "";
         }
 
         /// <summary>The inputs of checks.rooms_check.</summary>
@@ -511,6 +558,8 @@ namespace CxPreflight.Addin
         }
 
         /// <summary>ifcexport.saved_setups: every IFC exporter schema we can read, old key/value or JSON form.</summary>
+        internal static void ReadExportSetupsFor(Document doc, ModelFacts m) => ReadExportSetups(doc, m);
+
         private static void ReadExportSetups(Document doc, ModelFacts m)
         {
             var unreadable = new SortedSet<string>(StringComparer.Ordinal);

@@ -142,6 +142,15 @@ namespace CxPreflight.Preview
         public Task<FixResult?> SetTypeValuesAsync(IReadOnlyList<TypeEdit> edits, CancellationToken cancellationToken = default) =>
             Task.FromResult<FixResult?>(new FixResult { Changed = true, Message = $"Sample: saved {edits.Count} values." });
 
+        public Task<IReadOnlyList<Core.Project.FileEvidence>?> ScanProjectFilesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Core.Project.FileEvidence>?>(new[]
+            {
+                new Core.Project.FileEvidence { Name = "Sample Model.rvt", Path = @"C:\Sample\Sample Model.rvt", HasIfcView = true, HasRspSetup = true, BuildingStoreys = 12 },
+                new Core.Project.FileEvidence { Name = "P1234-ARC-BLK6.rvt", Path = @"C:\Sample\P1234-ARC-BLK6.rvt", IsLink = true, HasIfcView = true, BuildingStoreys = 14 },
+                new Core.Project.FileEvidence { Name = "P1234-ARC-DATUM.rvt", Path = @"C:\Sample\P1234-ARC-DATUM.rvt", IsLink = true },
+                new Core.Project.FileEvidence { Name = "P1234-STR-XXXX.rvt", Path = @"C:\Sample\P1234-STR-XXXX.rvt", IsLink = true, Loaded = false },
+            });
+
         public void SimulateEdit() => ModelChanged?.Invoke(this, new ModelChangedEventArgs(42, levelsChanged: false));
     }
 }

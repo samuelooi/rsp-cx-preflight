@@ -155,6 +155,8 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" ToolTip="{Binding ScoreTip}">
           <TextBlock Text="{Binding Score}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <TextBlock Text="{Binding ProjectHeader}" Foreground="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Right" Margin="0,0,0,2"
+                     ToolTip="{Binding ProjectSummary}" />
           <Border Background="{Binding VerdictColour}" CornerRadius="10" Padding="10,2">
             <TextBlock Text="{Binding Verdict}" Foreground="#E6E9EE" FontWeight="SemiBold" FontSize="11" />
           </Border>
@@ -307,6 +309,55 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- P3: the project this model belongs to, and readiness across its files. -->
+            <DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{Binding ProjectSetupLabel}" Command="{Binding ProjectSetupCommand}" Padding="8,1" />
+              <TextBlock Style="{StaticResource Heading}" Text="PROJECT" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
+            <Border Style="{StaticResource CardBorder}">
+              <StackPanel>
+                <TextBlock Text="{Binding ProjectLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding ProjectSummary}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" />
+                <TextBlock Text="{Binding ProjectNote}" Foreground="#E2B455" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,0">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding ProjectFiles}" Margin="0,6,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,2" ToolTip="{Binding Tip}" Background="Transparent">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Percent}" Foreground="{Binding Colour}" FontWeight="SemiBold" Margin="8,0,0,0" />
+                        <Border DockPanel.Dock="Left" Width="3" Background="{Binding Colour}" Margin="0,0,6,0" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Role, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Detail, Mode=OneWay}" />
+                          </TextBlock>
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding ProjectIssues}" Margin="0,6,0,0" Visibility="{Binding HasProjectIssues, Converter={StaticResource Vis}}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource Border}" Padding="0,5,0,0" Margin="0,4,0,0" ToolTip="{Binding More}" Background="Transparent">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#E2B455" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
 
             <TextBlock Style="{StaticResource Heading}" Text="LEVELS AND STOREYS" />
             <Border Style="{StaticResource CardBorder}">

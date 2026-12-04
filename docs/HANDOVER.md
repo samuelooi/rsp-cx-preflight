@@ -1,4 +1,3 @@
-| 15 | 4 Dec | P2 follows the knowledge base: the weighted score (decision 6, section 3) is replaced by three stages and the fill bar (K-52, K-50); Warnings and Compliance fixes are only the agreed A- fixes; Inspect edits values with no per-element "not required" marks (K-54). Minimum versions live in `data/rules/versions.json`. |
 # CX Preflight: handover (27 Nov 2026)
 
 Where the design and build stand, for whoever picks this up next.
@@ -40,6 +39,8 @@ Newest last. Replace a decision by adding a row; don't edit old ones.
 | 12 | 27 Nov | WDs are not logged in FlightDeck; they're tracked separately per project. Submission snapshots hold a reference so the two can be compared, to show the tool reduces WDs. |
 | 13 | 27 Nov | Logging must never slow Revit: events held in memory, written while idle, failures silent. |
 | 14 | 27 Nov | Build in C#, not pyRevit. Support Revit 2024–2027 from one codebase. |
+| 15 | 4 Dec | P2 follows the knowledge base: the weighted score (decision 6, section 3) is replaced by three stages and the fill bar (K-52, K-50); Warnings and Compliance fixes are only the agreed A- fixes; Inspect edits values with no per-element "not required" marks (K-54). Minimum versions live in `data/rules/versions.json`. |
+| 16 | 4 Dec | P3 slice 1 (K-67): the `.cxproject` folder in Radar's format (Preflight's fields under `"preflight"` in project.json; Radar's fields kept as they are), Project Setup (form, people, files with roles from name and export evidence, one COP edition, optional parameters, blank rules), a record per model in `models/` on each run (manual runs always; automatic ones at most every 5 min), project readiness across files on the Setup tab, and the log in `log/<yyyy-MM>/<user>.jsonl` with active minutes (K-68). Mandatory parameters come from `data/rules/mandatory_parameters.json` (empty until Q-14). CX Radar must keep the `"preflight"` section when it saves project.json. |
 
 Open: how the Next step card picks its step (per file and project) · matching submission snapshots to
 WD records · where effectiveness numbers are viewed (dashboard vs in each tool) · what the panel does with

@@ -1,0 +1,4 @@
+{
+  "note": "Parameters that can never be optional (K-47) and never get a blank rule (K-49). Which IFC-SG parameters are mandatory is open (Q-14): until Samuel lists them, this list is empty and every parameter may be made optional by the BIM Lead.",
+  "parameters": []
+}

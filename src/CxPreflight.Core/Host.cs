@@ -44,19 +44,39 @@ namespace CxPreflight.Core
         public string? RulesVersion { get; set; }
         /// <summary>Where a parity dump was written (Shift + Run Checks), else null.</summary>
         public string? ParityFile { get; set; }
+
+        // ── The project (P3) ─────────────────────────────────────────────────
+
+        /// <summary>The .cxproject folder the model belongs to, or null.</summary>
+        public string? ProjectRoot { get; set; }
+        public Project.CxProject? Project { get; set; }
+        /// <summary>The model's entry in the project; null when the project doesn't list it yet.</summary>
+        public Project.ProjectFile? ProjectFile { get; set; }
+        /// <summary>Why the project couldn't be read, when it couldn't.</summary>
+        public string? ProjectError { get; set; }
+        /// <summary>This run's record and IFC GlobalIds, for the panel to write to the project folder off Revit's thread.</summary>
+        public Project.ModelRecord? Record { get; set; }
+        public IReadOnlyList<string>? ExportGuids { get; set; }
+        /// <summary>Parameters that can't be optional or get a blank rule (Rules/mandatory_parameters.json).</summary>
+        public IReadOnlyCollection<string> MandatoryParameters { get; set; } = Array.Empty<string>();
     }
 
     /// <summary>Edits made in Revit since the last run, counted cheaply as they happen.</summary>
     public sealed class ModelChangedEventArgs : EventArgs
     {
-        public ModelChangedEventArgs(int changedElements, bool levelsChanged)
+        public ModelChangedEventArgs(int changedElements, bool levelsChanged, IReadOnlyDictionary<string, int>? byCategory = null, string documentTitle = "")
         {
             ChangedElements = changedElements;
             LevelsChanged = levelsChanged;
+            ByCategory = byCategory ?? new Dictionary<string, int>();
+            DocumentTitle = documentTitle;
         }
 
         public int ChangedElements { get; }
         public bool LevelsChanged { get; }
+        /// <summary>Edited elements by category (for the project log, K-68); capped, so cheap to count.</summary>
+        public IReadOnlyDictionary<string, int> ByCategory { get; }
+        public string DocumentTitle { get; }
     }
 
     /// <summary>
@@ -86,6 +106,12 @@ namespace CxPreflight.Core
 
         /// <summary>A-04: type values edited in the table, written in one undoable transaction.</summary>
         Task<FixResult?> SetTypeValuesAsync(IReadOnlyList<TypeEdit> edits, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// A-06, K-40: the open model and its Revit links, with what each shows about IFC export,
+        /// to set up every file of the project in one go. Null when no model is open.
+        /// </summary>
+        Task<IReadOnlyList<Project.FileEvidence>?> ScanProjectFilesAsync(CancellationToken cancellationToken = default);
 
         /// <summary>Raised on the UI thread after edits made outside the panel.</summary>
         event EventHandler<ModelChangedEventArgs>? ModelChanged;

@@ -49,15 +49,39 @@ namespace CxPreflight.Addin
             var catalogues = editions.Where(kv => kv.Value.Catalogue != null).ToDictionary(kv => kv.Key, kv => kv.Value.Catalogue!);
             EditionEvidence evidence = EditionEvidence.Detect(bindings, catalogues);
             FileScope scope = FileScope.Resolve(doc.Title, FileSettingsStore.Get(doc.Title), setup, evidence);
+
+            // P3: the project the model belongs to. Its COP edition is the file's (K-04, one per project).
+            var link = ProjectContext.Load(doc);
+            if (link.Project != null && link.Project.Edition.Length > 0 && link.File != null)
+            {
+                scope.Edition = link.Project.Edition;
+                scope.EditionSource = "from the project";
+                scope.EditionKnown = true;
+            }
             if (!editions.TryGetValue(scope.Edition, out Ruleset? rules))
                 return new ModelSummary { DocumentTitle = doc.Title, RulesError = $"No rules for {CopEditions.Label(scope.Edition)} in the add-in's Rules folder.", Scope = scope };
-            return Read(doc, rules, writeParity, false, scope, catalogues);
+            ModelSummary s = Read(doc, rules, writeParity, false, scope, catalogues, link.Policy);
+            s.ProjectRoot = link.Root;
+            s.Project = link.Project;
+            s.ProjectFile = link.File;
+            s.ProjectError = link.Error;
+            if (link.File != null && s.Report != null && LastFacts != null)
+            {
+                var guids = Core.Checks.StageBuilder.Exported(LastFacts).Select(e => e.ExportGuid).Where(g => g.Length > 0).ToList();
+                s.Record = Core.Project.ModelRecord.From(link.File.Id, LastFacts, s.Report.Stages, scope.Edition,
+                    link.Policy.ModelOptionalKey ?? "", guids, Environment.UserName, DateTime.Now);
+                s.ExportGuids = guids;
+            }
+            return s;
         }
+
+        /// <summary>The facts of the last run (for the project record).</summary>
+        internal static ModelFacts? LastFacts { get; private set; }
 
         /// <param name="rethrow">Let a failure in the checks propagate (parity runs) instead of reporting it in the summary.</param>
         /// <param name="scope">The file's edition and disciplines; null for a pyRevit-compatible parity run.</param>
         public static ModelSummary Read(Document doc, Ruleset? rules, bool writeParity, bool rethrow = false,
-            FileScope? scope = null, IReadOnlyDictionary<string, ParameterCatalogue>? catalogues = null)
+            FileScope? scope = null, IReadOnlyDictionary<string, ParameterCatalogue>? catalogues = null, Core.Project.ProjectPolicy? policy = null)
         {
             var clock = Stopwatch.StartNew();
 
@@ -86,7 +110,8 @@ namespace CxPreflight.Addin
                 try
                 {
                     var checksClock = Stopwatch.StartNew();
-                    var (facts, x, req) = ModelFactsReader.Read(doc, rules, scope?.Disciplines);
+                    var (facts, x, req) = ModelFactsReader.Read(doc, rules, scope?.Disciplines, policy?.ConditionNames.ToList());
+                    LastFacts = facts;
                     ParameterAuditResult audit = ParameterAudit.Run(req, x.Bindings, new CategoryNames(x.CategoryNames), x.Index);
 
                     // K-22: CX instance parameters already bound must vary by group instance.
@@ -118,7 +143,7 @@ namespace CxPreflight.Addin
                         if (scope != null && !scope.EditionKnown) audit.Injection.Blocked = "choose the COP edition first";
                     }
                     summary.Scope = scope;
-                    summary.Report = PreflightRun.Run(facts, req, audit, rules.ExportStandard, Versions);
+                    summary.Report = PreflightRun.Run(facts, req, audit, rules.ExportStandard, Versions, policy);
                     Last = new LastRun(doc.Title, rules, req);
                     summary.IndexedElements = facts.Elements.Count;
                     summary.RulesVersion = (rules.Edition != null ? CopEditions.Label(rules.Edition) + " · " : "")
