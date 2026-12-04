@@ -21,6 +21,9 @@ namespace CxPreflight.Addin
         public Result Execute(ExternalCommandData data, ref string message, ElementSet elements)
         {
             data.Application.GetDockablePane(App.PaneId).Show();
+            // Shift+click: also write a parity dump to compare with the pyRevit version.
+            if (App.Host != null && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Shift) != 0)
+                App.Host.WriteParityNext = true;
             // Queued: the checks run on the API thread once this command returns.
             App.Panel?.ViewModel.RunChecksCommand.Execute(null);
             return Result.Succeeded;

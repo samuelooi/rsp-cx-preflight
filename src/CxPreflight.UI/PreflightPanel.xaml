@@ -92,41 +92,128 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <!-- A stage item or a warning: one short line, the explanation as a tooltip, and its action. -->
+    <DataTemplate x:Key="StageItemTpl">
+      <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource Border}" Padding="0,6" Background="Transparent" ToolTip="{Binding More}">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{Binding Colour}" FontWeight="SemiBold" FontSize="11" Margin="6,0,0,0" />
+            <Border DockPanel.Dock="Left" Width="3" Background="{Binding Colour}" Margin="0,0,6,0" />
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </DockPanel>
+          <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="9,2,0,0" />
+          <ItemsControl ItemsSource="{Binding Choices}" Margin="9,4,0,0" Visibility="{Binding HasChoices, Converter={StaticResource Vis}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Foreground="#E6E9EE" Margin="0,1" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ItemsControl ItemsSource="{Binding Groups}" Margin="9,4,0,0" Visibility="{Binding HasGroups, Converter={StaticResource Vis}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Expander Foreground="#E6E9EE" Margin="0,1">
+                  <Expander.Header>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="11" />
+                  </Expander.Header>
+                  <ItemsControl ItemsSource="{Binding Rows}" Margin="18,2,0,4">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <DockPanel Margin="0,2">
+                          <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Select" Padding="6,0" Margin="6,0,0,0" VerticalAlignment="Top"
+                                  ToolTip="Select these elements, then set the IFC class in Properties"
+                                  Command="{Binding DataContext.SelectTypeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                          <StackPanel>
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontSize="11" />
+                            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource Muted}" />
+                          </StackPanel>
+                        </DockPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Expander>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <DockPanel Margin="9,4,0,0">
+            <Button Style="{StaticResource Btn}" HorizontalAlignment="Left" Content="{Binding FixLabel}"
+                    Visibility="{Binding HasFix, Converter={StaticResource Vis}}"
+                    Command="{Binding DataContext.FixCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+          </DockPanel>
+          <TextBlock Text="{Binding Result}" Foreground="#E2B455" TextWrapping="Wrap" FontSize="11" Margin="9,4,0,0"
+                     Visibility="{Binding HasResult, Converter={StaticResource Vis}}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
   </UserControl.Resources>
 
+  <Grid>
   <DockPanel>
-    <!-- Header: always visible -->
+    <!-- Header: edition, stages and the fill bar. -->
     <StackPanel DockPanel.Dock="Top" Margin="12,10,12,10">
       <DockPanel>
-        <!-- The READY / NOT READY verdict appears here once scoring lands in P1. -->
-        <Border DockPanel.Dock="Right" Background="#353B45" CornerRadius="10" Padding="10,2" VerticalAlignment="Center">
-          <TextBlock Text="P0 PREVIEW" Foreground="#C3CAD4" FontWeight="SemiBold" FontSize="11" />
-        </Border>
-        <TextBlock Text="{Binding PercentText}" FontSize="30" FontWeight="SemiBold" Foreground="{StaticResource Dim}" Margin="0,0,10,0" />
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" ToolTip="{Binding ScoreTip}">
+          <TextBlock Text="{Binding Score}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Right" />
+          <Border Background="{Binding VerdictColour}" CornerRadius="10" Padding="10,2">
+            <TextBlock Text="{Binding Verdict}" Foreground="#E6E9EE" FontWeight="SemiBold" FontSize="11" />
+          </Border>
+        </StackPanel>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{Binding DocumentTitle}" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding ScoringNote}" Foreground="{StaticResource Muted}" />
+          <TextBlock Text="{Binding Headline}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding DocumentTitle}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </DockPanel>
 
-      <ItemsControl ItemsSource="{Binding Segments}" Margin="0,8,0,8" Height="8">
+      <DockPanel Margin="0,6,0,0">
+        <ComboBox DockPanel.Dock="Left" Width="90" ItemsSource="{Binding EditionOptions}" SelectedItem="{Binding HeaderEdition}" ToolTip="COP edition of this file" />
+        <TextBlock Text="{Binding EditionHint}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Foreground" Value="{StaticResource Muted}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding EditionKnown}" Value="False">
+                  <Setter Property="Foreground" Value="#E2B455" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </DockPanel>
+
+      <ItemsControl ItemsSource="{Binding Chips}" Margin="0,8,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{Binding Colour}" BorderThickness="1" CornerRadius="9" Padding="8,1" Margin="0,0,6,4" ToolTip="{Binding Tip}">
+              <TextBlock Text="{Binding Text}" Foreground="{Binding Colour}" FontSize="11" />
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl ItemsSource="{Binding Segments}" Margin="0,4,0,2" Height="8">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <ui:WeightedPanel Gap="3" />
+            <ui:WeightedPanel Gap="2" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Background="#353B45" CornerRadius="2" ToolTip="{Binding Tip}" />
+            <Border Background="{Binding Colour}" CornerRadius="2" ToolTip="{Binding Tip}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      <TextBlock Text="{Binding FillText}" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
 
       <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Run checks"
                 Command="{Binding RunChecksCommand}" />
         <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis" />
+                   TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" />
       </DockPanel>
 
       <Border Visibility="{Binding IsStale, Converter={StaticResource Vis}}" Margin="0,10,0,0" Padding="10,8"
@@ -144,17 +231,84 @@
 
     <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Border}" />
 
-    <TabControl TabStripPlacement="Left" Background="{StaticResource Panel}" BorderThickness="0" Padding="0">
+    <TabControl TabStripPlacement="Left" Background="{StaticResource Panel}" BorderThickness="0" Padding="0"
+                SelectedIndex="{Binding SelectedTab}">
       <TabControl.Resources>
         <Style TargetType="TabPanel">
           <Setter Property="Background" Value="{StaticResource Strip}" />
         </Style>
+        <!-- User guide and Feedback: at the foot of the strip, apart from the working tabs. -->
+        <Style x:Key="StripBtn" TargetType="Button">
+          <Setter Property="Foreground" Value="{StaticResource Dim}" />
+          <Setter Property="Cursor" Value="Hand" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Border Background="{StaticResource Strip}" Padding="0,10">
+                  <ContentPresenter HorizontalAlignment="Center">
+                    <ContentPresenter.LayoutTransform>
+                      <RotateTransform Angle="-90" />
+                    </ContentPresenter.LayoutTransform>
+                  </ContentPresenter>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
       </TabControl.Resources>
+      <TabControl.Template>
+        <ControlTemplate TargetType="TabControl">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Left" Background="{StaticResource Strip}">
+              <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,6">
+                <Border Height="1" Background="{StaticResource Border}" Margin="4,0,4,4" />
+                <Button Style="{StaticResource StripBtn}" Command="{Binding OpenGuideCommand}">
+                  <TextBlock Text="USER GUIDE" FontSize="10.5" />
+                </Button>
+                <Button Style="{StaticResource StripBtn}" Command="{Binding OpenFeedbackCommand}">
+                  <TextBlock Text="FEEDBACK" FontSize="10.5" />
+                </Button>
+              </StackPanel>
+              <TabPanel IsItemsHost="True" VerticalAlignment="Top" />
+            </DockPanel>
+            <ContentPresenter ContentSource="SelectedContent" />
+          </DockPanel>
+        </ControlTemplate>
+      </TabControl.Template>
 
-      <TabItem Header="READINESS">
+      <TabItem Header="SETUP">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="12">
-            <TextBlock Style="{StaticResource Heading}" Text="LEVELS AND STOREYS · MEASURED" />
+            <Border Style="{StaticResource CardBorder}" BorderBrush="{StaticResource Accent}"
+                    Visibility="{Binding HasNextStep, Converter={StaticResource Vis}}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="NEXT STEP" Foreground="{StaticResource Accent}" />
+                <ContentControl Content="{Binding Next}" ContentTemplate="{StaticResource StageItemTpl}" />
+              </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding ReadyStages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{Binding Colour}" FontSize="11" FontWeight="SemiBold" />
+                      <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}" Margin="0" />
+                    </DockPanel>
+                    <Border Style="{StaticResource CardBorder}" Padding="10,2">
+                      <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource StageItemTpl}" />
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Heading}" Text="LEVELS AND STOREYS" />
             <Border Style="{StaticResource CardBorder}">
               <StackPanel>
                 <TextBlock Text="{Binding StoreysSummary}" TextWrapping="Wrap" Margin="0,0,0,6" />
@@ -171,43 +325,190 @@
                 </ItemsControl>
               </StackPanel>
             </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
 
-            <TextBlock Style="{StaticResource Heading}" Text="READINESS ITEMS · AGREED WEIGHTS" />
-            <ItemsControl ItemsSource="{Binding Groups}">
+      <TabItem Header="PARAMETERS">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <TextBlock Style="{StaticResource Heading}" Text="DISCIPLINES" />
+            <Border Style="{StaticResource CardBorder}">
+              <StackPanel>
+                <ItemsControl ItemsSource="{Binding DisciplineOptions}" Margin="0,0,0,4">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Foreground="#E6E9EE" Margin="0,0,10,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding ScopeText}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding EditionNote}" Foreground="#E2B455" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,6" />
+                <StackPanel Orientation="Horizontal">
+                  <Button Style="{StaticResource Primary}" Content="Apply" Command="{Binding ApplyScopeCommand}" Margin="0,0,8,0" />
+                  <Button Style="{StaticResource Btn}" Content="Use detected" Command="{Binding ResetScopeCommand}"
+                          ToolTip="Forget this file's settings: edition from the parameters, discipline from the file name." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Heading}" Text="CX PARAMETERS" />
+            <TextBlock Text="{Binding ParamSummary}" TextWrapping="Wrap" Margin="0,0,0,8" ToolTip="{Binding ParamHelp}" />
+            <StackPanel Margin="0,0,0,8" Visibility="{Binding CanAddParameters, Converter={StaticResource Vis}}">
+              <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="{Binding AddParametersText}"
+                      Command="{Binding AddParametersCommand}" ToolTip="{Binding AddParametersDetail}" />
+            </StackPanel>
+            <TextBlock Text="{Binding InjectionText}" Foreground="#E2B455" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding ParamRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Style="{StaticResource CardBorder}">
+                  <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Status}" Foreground="{Binding Colour}" Width="56" FontWeight="SemiBold" />
                     <StackPanel>
-                      <DockPanel Margin="0,0,0,4">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" Foreground="{StaticResource Muted}" />
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Edition}" Foreground="{StaticResource Dim}" FontSize="10.5" Margin="6,0,0,0" />
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
-                      <ItemsControl ItemsSource="{Binding Items}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <DockPanel Margin="0,2">
-                              <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{StaticResource Muted}" Width="96" />
-                              <TextBlock DockPanel.Dock="Right" Text="{Binding Score}" Foreground="{StaticResource Muted}" Width="48" />
-                              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
+                      <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding GuidNote}" Foreground="#E2B455" FontSize="11" TextWrapping="Wrap"
+                                 Visibility="{Binding HasGuidNote, Converter={StaticResource Vis}}" />
                     </StackPanel>
-                  </Border>
+                  </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
-      <TabItem Header="INSPECT"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Inspect arrives in P2: the selected element's IFC class and CX parameters." /></TabItem>
-      <TabItem Header="PARAMETERS"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Parameters arrives in P1: load, audit, bulk fill, schedules." /></TabItem>
-      <TabItem Header="WARNINGS"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Warnings arrives in P2." /></TabItem>
-      <TabItem Header="COMPLIANCE"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Compliance arrives in P2." /></TabItem>
+
+      <TabItem Header="FILL">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <ItemsControl ItemsSource="{Binding FillStages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Foreground="{Binding Colour}" FontSize="11" FontWeight="SemiBold" />
+                      <TextBlock Style="{StaticResource Heading}" Text="{Binding Title}" Margin="0" />
+                    </DockPanel>
+                    <Border Style="{StaticResource CardBorder}" Padding="10,2">
+                      <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource StageItemTpl}" />
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Heading}" Text="SELECTED ELEMENT" />
+            <Border Style="{StaticResource CardBorder}">
+              <StackPanel>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Refresh" Command="{Binding InspectCommand}" />
+                  <TextBlock Text="{Binding InspectTitle}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock Text="{Binding InspectClass}" Foreground="{StaticResource Accent}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding InspectNote}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,4,0,4" ToolTip="{Binding InspectHelp}" />
+                <ItemsControl ItemsSource="{Binding InspectValues}">
+                  <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel>
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Where}" Foreground="{StaticResource Dim}" FontSize="10.5" Margin="6,0,0,0" />
+                        <Border DockPanel.Dock="Left" Width="3" Background="{Binding Colour}" Margin="0,0,6,0" />
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      </DockPanel>
+                      <DockPanel Margin="9,2,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Save" Margin="6,0,0,0" Padding="8,1"
+                                IsEnabled="{Binding CanEdit}"
+                                Command="{Binding DataContext.SaveValueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                        <ComboBox IsEditable="True" ItemsSource="{Binding Accepted}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEnabled="{Binding CanEdit}" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Hint}" Foreground="{StaticResource Dim}" FontSize="10.5" Margin="9,1,0,0" />
+                      <TextBlock Text="{Binding Problem}" Foreground="#E2B455" FontSize="11" Margin="9,1,0,0" TextWrapping="Wrap"
+                                 Visibility="{Binding HasProblem, Converter={StaticResource Vis}}" />
+                      <TextBlock Text="{Binding Message}" Foreground="#E5736B" FontSize="11" Margin="9,1,0,0" TextWrapping="Wrap"
+                                 Visibility="{Binding HasMessage, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                  </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Heading}" Text="FILL BY TYPE" />
+            <Border Style="{StaticResource CardBorder}">
+              <StackPanel>
+                <ComboBox ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" Margin="0,0,0,4"
+                          ToolTip="IFC class, worst filled first" />
+                <TextBlock Text="{Binding TypesText}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,6" />
+                <DataGrid x:Name="TypeGridCtl" ItemsSource="{Binding TypeGrid}" AutoGenerateColumns="True"
+                          AutoGeneratingColumn="OnTypeGridColumn" CanUserAddRows="False" CanUserDeleteRows="False"
+                          SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column" MaxHeight="320"
+                          Background="{StaticResource Panel}" RowBackground="{StaticResource Card}" AlternatingRowBackground="{StaticResource Panel2}"
+                          Foreground="#E6E9EE" BorderBrush="{StaticResource Border}" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{StaticResource Border}" FontSize="11"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                  <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                      <Setter Property="Background" Value="{StaticResource Strip}" />
+                      <Setter Property="Foreground" Value="{StaticResource Dim}" />
+                      <Setter Property="Padding" Value="6,3" />
+                      <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+                      <Setter Property="BorderThickness" Value="0,0,1,1" />
+                    </Style>
+                  </DataGrid.ColumnHeaderStyle>
+                </DataGrid>
+                <TextBlock Text="Edit cells directly, or select rows and fill them below." Foreground="{StaticResource Dim}" FontSize="10.5" Margin="0,4,0,6" />
+                <DockPanel Margin="0,0,0,6">
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Fill selected rows" Margin="6,0,0,0"
+                          Command="{Binding FillSelectedCommand}" CommandParameter="{Binding SelectedItems, ElementName=TypeGridCtl}" />
+                  <ComboBox DockPanel.Dock="Left" Width="120" ItemsSource="{Binding ColumnOptions}" SelectedItem="{Binding FillColumn}" Margin="0,0,6,0" />
+                  <ComboBox IsEditable="True" ItemsSource="{Binding ValueOptions}" Text="{Binding FillValue, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding HasPending, Converter={StaticResource Vis}}">
+                  <Button Style="{StaticResource Primary}" Content="{Binding SaveTypesText}" Command="{Binding SaveTypesCommand}" Margin="0,0,8,0" />
+                  <Button Style="{StaticResource Btn}" Content="Discard" Command="{Binding DiscardTypesCommand}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="WARNINGS">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="12">
+            <TextBlock Text="{Binding WarningsText}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <Border Style="{StaticResource CardBorder}" Padding="10,2">
+              <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource StageItemTpl}" />
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <TabItem Header="ISSUES"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Issues (BCF and Takeoff edits) arrives in P3." /></TabItem>
-      <TabItem Header="USER GUIDE"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="User Guide arrives later." /></TabItem>
-      <TabItem Header="FEEDBACK"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Feedback arrives later." /></TabItem>
+      <TabItem Header="USER GUIDE" Visibility="Collapsed"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="User Guide arrives later." /></TabItem>
+      <TabItem Header="FEEDBACK" Visibility="Collapsed"><TextBlock Margin="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="Feedback arrives later." /></TabItem>
     </TabControl>
   </DockPanel>
+
+    <!-- Get started: shown when the sidebar opens; the first run starts from here. -->
+    <Border Background="{StaticResource Panel}" Visibility="{Binding ShowWelcome, Converter={StaticResource Vis}}">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="300" Margin="24">
+        <TextBlock Text="RSP CX Preflight" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="Check this model before the IFC export to CORENET X." Foreground="{StaticResource Muted}"
+                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,4" />
+        <TextBlock Text="{Binding WelcomeModel}" Foreground="{StaticResource Dim}" FontSize="11"
+                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16" />
+        <Button Style="{StaticResource Primary}" Content="Get started" Padding="24,8" HorizontalAlignment="Center"
+                Command="{Binding GetStartedCommand}" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </UserControl>

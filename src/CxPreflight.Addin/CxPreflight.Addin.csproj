@@ -27,5 +27,7 @@
   <ItemGroup>
     <Resource Include="Resources\*.png" />
     <None Include="CxPreflight.addin" CopyToOutputDirectory="PreserveNewest" />
+    <!-- IFC-SG mapping and ARC checklist: the fallback when pyRevit's copies are not on the PC. -->
+    <None Include="..\..\data\rules\**\*.*" Link="Rules\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

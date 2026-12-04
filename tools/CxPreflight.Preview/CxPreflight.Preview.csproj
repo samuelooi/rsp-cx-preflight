@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CxPreflight.UI\CxPreflight.UI.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\data\rules\**\*.*" Link="Rules\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
