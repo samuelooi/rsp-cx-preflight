@@ -4,9 +4,11 @@ The Revit half of RSP FlightDeck: in-house QC for CORENET X before IFC export.
 A dockable sidebar in Revit 2024–2027, built in C#. Its partner for checking
 exported IFCs without Revit is [CX Radar](https://github.com/samuelooi/rsp-cx-radar).
 
-> Status: **P0 skeleton.** The ribbon, the dockable sidebar, the request queue and
-> change tracking work. It reads levels and element counts for real; the other
-> checks are being ported from the pyRevit version in P1.
+> Status: **P1 built, awaiting the BLK3 parity run.** Every pyRevit Pre-export Gate check is
+> ported to Core (parameter audit, completeness, values, agency summary, IFC class mapping,
+> rooms and areas, levels and coordinates, IfcGUIDs, will-it-export, export settings). They
+> feed the agreed readiness score, the verdict and a Next step card. Parity with pyRevit is
+> checked on real models: see [tools/parity](tools/parity/README.md).
 
 ## Layout
 
@@ -16,7 +18,10 @@ exported IFCs without Revit is [CX Radar](https://github.com/samuelooi/rsp-cx-ra
 | `src/CxPreflight.UI` | The WPF sidebar; talks to Revit only through `IPreflightHost` | No |
 | `src/CxPreflight.Addin` | Start-up, ribbon, dockable pane, `RevitQueue` (ExternalEvent), model reading | Yes |
 | `tools/CxPreflight.Preview` | The sidebar in a plain window with sample data | No |
-| `tests/CxPreflight.Core.Tests` | xUnit tests for Core | No |
+| `tests/CxPreflight.Core.Tests` | xUnit tests for Core, including parity with pyRevit (`tests/fixtures/parity`) | No |
+| `data/rules/cop-3.1`, `cop-4` | Each COP edition's IFC-SG mapping (parsed) and SPT parameter list (GUIDs, groups, categories); the ARC checklist is COP 4 only. Rebuild with `tools/rules/build_rules.ps1` from `Downloads\COP Comparison` | – |
+| `data/rules/*.json` | The pyRevit FlightDeck's files (COP 3.1 mapping + COP 4 checklist mixed), kept only for the parity tests | – |
+| `tools/parity` | pyRevit dump button for parity checks | Yes |
 
 One codebase builds for each Revit version. Pick it with `-p:RevitVersion=…`:
 

@@ -1,0 +1,11 @@
+{
+ "_about": "Minimum Revit build and IFC exporter per Revit version (knowledge base K-15, K-16). An outdated version blocks stage 1. Leave a minimum null until Samuel sets it; the panel then only reports the installed version.",
+ "exporter_download": "https://github.com/Autodesk/revit-ifc/releases",
+ "revit_download": "https://manage.autodesk.com/products/updates",
+ "revit": {
+  "2024": { "ifc_exporter_min": null, "revit_build_min": null },
+  "2025": { "ifc_exporter_min": "25.4.50.6", "revit_build_min": null },
+  "2026": { "ifc_exporter_min": null, "revit_build_min": null },
+  "2027": { "ifc_exporter_min": null, "revit_build_min": null }
+ }
+}

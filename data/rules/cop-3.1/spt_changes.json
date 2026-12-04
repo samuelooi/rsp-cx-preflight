@@ -1,0 +1,36 @@
+﻿{
+ "parameters_changed": 6,
+ "categories_added": 11,
+ "added": {
+  "Width": [
+   "Ramps",
+   "Structural Foundations"
+  ],
+  "Depth": [
+   "Generic Models"
+  ],
+  "Material": [
+   "Generic Models",
+   "Pipes"
+  ],
+  "Height": [
+   "Planting"
+  ],
+  "Length": [
+   "Generic Models",
+   "Structural Foundations",
+   "Pipes"
+  ],
+  "Thickness": [
+   "Doors",
+   "Floors"
+  ]
+ },
+ "unknown_categories": [
+  "Void"
+ ],
+ "excel_parameters_not_in_spt": [
+  "Name"
+ ]
+}
+

@@ -1,0 +1,82 @@
+﻿{
+ "parameters_changed": 21,
+ "categories_added": 27,
+ "added": {
+  "Width": [
+   "Ducts",
+   "Ramps",
+   "Structural Foundations"
+  ],
+  "BarrierFreeAccessibility": [
+   "Generic Models"
+  ],
+  "ConstructionMethod": [
+   "Model Groups",
+   "Stairs"
+  ],
+  "Depth": [
+   "Generic Models"
+  ],
+  "MaterialGrade": [
+   "Stairs"
+  ],
+  "MechanicalConnectionType": [
+   "Stairs"
+  ],
+  "Height": [
+   "Planting"
+  ],
+  "Length": [
+   "Generic Models",
+   "Structural Foundations",
+   "Pipes"
+  ],
+  "Material": [
+   "Generic Models",
+   "Pipes"
+  ],
+  "Thickness": [
+   "Floors"
+  ],
+  "FamilyLot": [
+   "Generic Models"
+  ],
+  "LotNumber": [
+   "Generic Models"
+  ],
+  "InnerLength": [
+   "Model Groups"
+  ],
+  "InnerWidth": [
+   "Model Groups"
+  ],
+  "OuterLength": [
+   "Model Groups"
+  ],
+  "OuterWidth": [
+   "Model Groups"
+  ],
+  "ChamferRadius": [
+   "Model Groups"
+  ],
+  "NumberOfRiser": [
+   "Stairs"
+  ],
+  "RiserHeight": [
+   "Stairs"
+  ],
+  "NumberOfTreads": [
+   "Stairs"
+  ],
+  "TreadLength": [
+   "Stairs"
+  ]
+ },
+ "unknown_categories": [
+  "Void"
+ ],
+ "excel_parameters_not_in_spt": [
+  "Type"
+ ]
+}
+

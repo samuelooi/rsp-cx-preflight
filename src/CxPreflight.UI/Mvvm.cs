@@ -40,6 +40,31 @@ namespace CxPreflight.UI
         public void Refresh() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>An async command that takes the bound item as its parameter (row buttons).</summary>
+    public sealed class ItemCommand<T> : ICommand where T : class
+    {
+        private readonly Func<T, Task> _run;
+        private bool _busy;
+
+        public ItemCommand(Func<T, Task> run) => _run = run;
+
+        public event EventHandler? CanExecuteChanged;
+        public bool CanExecute(object? parameter) => !_busy && parameter is T;
+
+        public async void Execute(object? parameter)
+        {
+            if (_busy || !(parameter is T item)) return;
+            _busy = true;
+            CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+            try { await _run(item); }
+            finally
+            {
+                _busy = false;
+                CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
     /// <summary>A command that runs async work and disables itself while running.</summary>
     public sealed class AsyncCommand : ICommand
     {

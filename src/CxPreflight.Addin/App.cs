@@ -16,6 +16,7 @@ namespace CxPreflight.Addin
         public static readonly DockablePaneId PaneId = new DockablePaneId(new Guid("3F6A9C21-8B4E-4D7A-A5C2-91E0B4D6F713"));
 
         internal static PreflightPanel? Panel { get; private set; }
+        internal static RevitHost? Host => _host;
         private static RevitHost? _host;
 
         public Result OnStartup(UIControlledApplication app)
@@ -28,6 +29,7 @@ namespace CxPreflight.Addin
 
                 app.RegisterDockablePane(PaneId, "RSP CX Preflight", new PaneProvider(Panel));
                 app.ControlledApplication.DocumentChanged += _host.OnDocumentChanged;
+                app.SelectionChanged += _host.OnSelectionChanged;
 
                 BuildRibbon(app);
                 return Result.Succeeded;
@@ -41,7 +43,17 @@ namespace CxPreflight.Addin
 
         public Result OnShutdown(UIControlledApplication app)
         {
-            if (_host != null) app.ControlledApplication.DocumentChanged -= _host.OnDocumentChanged;
+            try { Panel?.ViewModel.FlushLog(final: true); } catch (Exception) { }   // the log must never stop Revit closing
+            return Shutdown(app);
+        }
+
+        private Result Shutdown(UIControlledApplication app)
+        {
+            if (_host != null)
+            {
+                app.ControlledApplication.DocumentChanged -= _host.OnDocumentChanged;
+                app.SelectionChanged -= _host.OnSelectionChanged;
+            }
             return Result.Succeeded;
         }
 
@@ -55,7 +67,7 @@ namespace CxPreflight.Addin
             Add(preflight, "CxPanel", "Preflight\nPanel", typeof(TogglePanelCommand), "panel",
                 "Show or hide the Preflight sidebar.", dll);
             Add(preflight, "CxRun", "Run\nChecks", typeof(RunChecksCommand), "run",
-                "Run every check on the active model.", dll);
+                "Run every check on the active model.\nShift+click also writes a parity file (Documents\\CxPreflight\\parity).", dll);
 
             RibbonPanel setup = app.CreateRibbonPanel(TabName, "Setup");
             Add(setup, "CxSetup", "Project\nSetup", typeof(ProjectSetupCommand), "setup",
